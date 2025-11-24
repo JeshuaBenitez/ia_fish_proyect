@@ -1,0 +1,23 @@
+FROM python:3.11-slim
+
+# En produccion no usamos venv, el contenedor ya es el entorno aislado
+WORKDIR /app
+
+# Dependencias del sistema para que opencv funcione bien
+RUN apt-get update && apt-get install -y \
+    libgl1 \
+    libglib2.0-0 \
+ && rm -rf /var/lib/apt/lists/*
+
+# Copiamos primero requirements para aprovechar caché
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copiamos TODO el código (main.py, modelo.keras, label_classes.npy, etc.)
+COPY . .
+
+EXPOSE 5000
+
+# Comando de arranque
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000"]
